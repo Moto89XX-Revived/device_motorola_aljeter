@@ -84,12 +84,11 @@ blob_fixups: blob_fixups_user_type = {
         .binary_regex_replace(b'ro.product.manufacturer', b'ro.product.nopefacturer'),
 
     (
-        'vendor/lib/libSonyDualPDLibrary.so',
-        'vendor/lib/libSonyDualPDParam.so',
         'vendor/lib/libarcsoft_beautyshot.so',
         'vendor/lib/libfamily_photo.so',
         'vendor/lib/libmmcamera_hdr_gb_lib.so',
         'vendor/lib/libmorpho_image_stabilizer4.so',
+        'vendor/lib/libubifocus.so',
     ): blob_fixup()
         .replace_needed('libstdc++.so', 'libstdc++_vendor.so'),
 }  # fmt: skip
