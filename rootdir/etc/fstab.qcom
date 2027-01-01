@@ -14,12 +14,11 @@ vendor                                                  /vendor                 
 odm                                                     /odm                      erofs     ro                                                                  wait,logical,first_stage_mount
 
 # Metadata
-/dev/block/by-name/metadata                             /metadata                 ext4      noatime,nosuid,nodev,discard                                        wait,check,formattable,first_stage_mount
+/dev/block/by-name/kpan                                 /metadata                 ext4      noatime,nosuid,nodev,discard                                        wait,check,formattable,first_stage_mount
 
 # Data & Cache
 /dev/block/bootdevice/by-name/userdata                  /data                     f2fs      rw,discard,nosuid,nodev,noatime,nodiratime,nobarrier,inline_xattr,inline_data,reserve_root=32768,resgid=1065    wait,check,formattable,latemount,quota,reservedsize=128M
-/dev/block/bootdevice/by-name/cache                     /cache                    ext4      noatime,nosuid,nodev,barrier=1,data=ordered                         wait,check,formattable
-/dev/block/bootdevice/by-name/cache                     /cache                    f2fs      rw,discard,nosuid,nodev,noatime,nodiratime,inline_xattr,inline_data wait,check,formattable
+/dev/block/bootdevice/by-name/padA                      /cache                    ext4      noatime,nosuid,nodev,barrier=1,data=ordered                         wait,check,formattable
 
 # Misc & Firmware
 /dev/block/bootdevice/by-name/misc                      /misc                     emmc      defaults                                                            defaults

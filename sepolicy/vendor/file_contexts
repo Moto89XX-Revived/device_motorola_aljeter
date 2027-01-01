@@ -1,6 +1,11 @@
 # Dynamic partitions
+/dev/block/platform/soc/7824900\.sdhci/by-name/cache     u:object_r:system_block_device:s0
 /dev/block/platform/soc/7824900\.sdhci/by-name/oem       u:object_r:system_block_device:s0
 /dev/block/platform/soc/7824900\.sdhci/by-name/vendor    u:object_r:system_block_device:s0
+
+# Cache and metadata
+/dev/block/platform/soc/7824900\.sdhci/by-name/padA      u:object_r:cache_block_device:s0
+/dev/block/platform/soc/7824900\.sdhci/by-name/kpan      u:object_r:metadata_block_device:s0
 
 # Fingerprint (Egistec)
 /dev/esfp0                                               u:object_r:fingerprint_device:s0
