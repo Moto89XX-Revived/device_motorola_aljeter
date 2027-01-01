@@ -361,19 +361,24 @@ int process_sensor_data(cam_sensor_params_t *p_sensor_params,
   }
   /* Sensing Method */
   val_short = (short) p_sensor_params->sensing_method;
-  rc = addExifEntry(exif_info, EXIFTAGID_SENSING_METHOD, EXIF_SHORT,
-    sizeof(val_short)/2, &val_short);
-  if (rc) {
-    LOGE(": Error adding flash Exif Entry");
+  /* 0 is not a valid value and means that it is not known */
+  if (val_short) {
+    rc = addExifEntry(exif_info, EXIFTAGID_SENSING_METHOD, EXIF_SHORT,
+      sizeof(val_short)/2, &val_short);
+    if (rc) {
+      LOGE(": Error adding flash Exif Entry");
+    }
   }
 
   /* Focal Length in 35 MM Film */
   val_short = (short)
     ((p_sensor_params->focal_length * p_sensor_params->crop_factor) + 0.5f);
-  rc = addExifEntry(exif_info, EXIFTAGID_FOCAL_LENGTH_35MM, EXIF_SHORT,
-    1, &val_short);
-  if (rc) {
-    LOGE(": Error adding Exif Entry");
+  if (val_short) {
+    rc = addExifEntry(exif_info, EXIFTAGID_FOCAL_LENGTH_35MM, EXIF_SHORT,
+      1, &val_short);
+    if (rc) {
+      LOGE(": Error adding Exif Entry");
+    }
   }
 
   return rc;

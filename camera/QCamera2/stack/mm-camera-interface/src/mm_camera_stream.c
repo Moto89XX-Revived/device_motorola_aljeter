@@ -1257,13 +1257,15 @@ int32_t mm_stream_streamoff(mm_stream_t *my_obj)
     rc = mm_camera_poll_thread_del_poll_fd(&my_obj->ch_obj->poll_thread[0],
             my_obj->my_hdl, mm_camera_sync_call);
     if (rc < 0) {
-        /* The error might be due to async update. In this case
-         * wait for all updates to complete before proceeding. */
-        rc = mm_camera_poll_thread_commit_updates(&my_obj->ch_obj->poll_thread[0]);
-        if (rc < 0) {
-            LOGE("Poll sync failed %d", rc);
-            rc = 0;
-        }
+        LOGE("Failed to remove the fd from the poll thread %d", rc);
+    }
+
+    /* The fd may have been removed by an async update, which the call above
+     * does not wait for. Wait for all updates to complete before proceeding. */
+    rc = mm_camera_poll_thread_commit_updates(&my_obj->ch_obj->poll_thread[0]);
+    if (rc < 0) {
+        LOGE("Poll sync failed %d", rc);
+        rc = 0;
     }
 
 #ifndef DAEMON_PRESENT

@@ -245,14 +245,14 @@ const QCamera3HardwareInterface::QCameraMap<
     { ANDROID_LENS_STATE_MOVING,        CAM_AF_LENS_STATE_MOVING}
 };
 
-const int32_t available_thumbnail_sizes[] = {176, 144,
+const int32_t available_thumbnail_sizes[] = {0, 0,
+                                             176, 144,
                                              240, 144,
                                              256, 144,
                                              240, 160,
                                              256, 154,
                                              240, 240,
-                                             320, 240,
-                                               0, 0  };
+                                             320, 240};
 
 const QCamera3HardwareInterface::QCameraMap<
         camera_metadata_enum_android_sensor_test_pattern_mode_t,
@@ -371,7 +371,6 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(uint32_t cameraId,
       mNeedSensorRestart(false),
       mIsManualExp(false),
       mIsManualIso(false),
-      mRequestedFpsRange{0, 0},
       mMinInFlightRequests(MIN_INFLIGHT_REQUESTS),
       mMaxInFlightRequests(MAX_INFLIGHT_REQUESTS),
       mLdafCalibExist(false),
@@ -707,8 +706,11 @@ int QCamera3HardwareInterface::openCamera(struct hw_device_t **hw_device)
     rc = openCamera();
     if (rc == 0) {
         *hw_device = &mCameraDevice.common;
-    } else
+    } else {
         *hw_device = NULL;
+        // closeCamera() is not called for a camera which failed to open
+        QCameraFlash::getInstance().releaseFlashFromCamera(mCameraId);
+    }
 
     m_perfLock.lock_rel();
     LOGI("[KPI Perf]: X PROFILE_OPEN_CAMERA camera id %d, rc: %d",
@@ -2905,9 +2907,8 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
     int64_t capture_time;
     nsecs_t currentSysTime;
 
-    // Sanders supplies CAM_INTF_META_SENSOR_TIMESTAMP in CLOCK_MONOTONIC.
-    // Forward it unchanged; subtracting the BOOTTIME-to-MONOTONIC offset
-    // would make the timestamp negative.
+    // Forward CAM_INTF_META_SENSOR_TIMESTAMP unchanged, as the stock HAL
+    // does.
 
     int32_t *p_frame_number_valid =
             POINTER_OF_META(CAM_INTF_META_FRAME_NUMBER_VALID, metadata);
@@ -3019,7 +3020,7 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
 
         // Check whether any stream buffer corresponding to this is dropped or not
         // If dropped, then send the ERROR_BUFFER for the corresponding stream
-        if (p_cam_frame_drop) {
+        if (p_cam_frame_drop && i->frame_number == frame_number) {
             /* Clear notify_msg structure */
             camera3_notify_msg_t notify_msg;
             memset(&notify_msg, 0, sizeof(camera3_notify_msg_t));
@@ -4535,15 +4536,15 @@ int QCamera3HardwareInterface::flush(bool restartChannels)
             pthread_mutex_unlock(&mMutex);
             return rc;
         }
-    }
 
-    if (mChannelHandle) {
-        mCameraHandle->ops->start_channel(mCameraHandle->camera_handle,
+        if (mChannelHandle) {
+            rc = mCameraHandle->ops->start_channel(mCameraHandle->camera_handle,
                     mChannelHandle);
-        if (rc < 0) {
-            LOGE("start_channel failed");
-            pthread_mutex_unlock(&mMutex);
-            return rc;
+            if (rc < 0) {
+                LOGE("start_channel failed");
+                pthread_mutex_unlock(&mMutex);
+                return rc;
+            }
         }
     }
 
@@ -4938,13 +4939,8 @@ QCamera3HardwareInterface::translateFromHalMetadata(
 
     IF_META_AVAILABLE(cam_fps_range_t, float_range, CAM_INTF_PARM_FPS_RANGE, metadata) {
         int32_t fps_range[2];
-        if (mRequestedFpsRange[1] > 0) {
-            fps_range[0] = mRequestedFpsRange[0];
-            fps_range[1] = mRequestedFpsRange[1];
-        } else {
-            fps_range[0] = (int32_t)float_range->min_fps;
-            fps_range[1] = (int32_t)float_range->max_fps;
-        }
+        fps_range[0] = (int32_t)float_range->min_fps;
+        fps_range[1] = (int32_t)float_range->max_fps;
         camMetadata.update(ANDROID_CONTROL_AE_TARGET_FPS_RANGE,
                                       fps_range, 2);
         LOGD("urgent Metadata : ANDROID_CONTROL_AE_TARGET_FPS_RANGE [%d, %d]",
@@ -5235,13 +5231,14 @@ QCamera3HardwareInterface::translateFromHalMetadata(
                         CAM_INTF_META_FACE_DETECTION, metadata) {
                     uint8_t numFaces = MIN(
                             faceDetectionInfo->num_faces_detected, MAX_ROI);
-                    int32_t faceIds[MAX_ROI];
+                    int32_t faceIds[MAX_ROI] = {};
                     uint8_t faceScores[MAX_ROI];
                     int32_t faceRectangles[MAX_ROI * 4];
-                    int32_t faceLandmarks[MAX_ROI * 6];
+                    int32_t faceLandmarks[MAX_ROI * 6] = {};
                     size_t j = 0, k = 0;
 
                     for (size_t i = 0; i < numFaces; i++) {
+                        faceIds[i] = faceDetectionInfo->faces[i].face_id;
                         faceScores[i] = (uint8_t)faceDetectionInfo->faces[i].score;
                         // Adjust crop region from sensor output coordinate system to active
                         // array coordinate system.
@@ -6377,7 +6374,6 @@ void QCamera3HardwareInterface::convertFromRegions(cam_area_t &roi,
     roi.rect.top = y_min;
     roi.rect.width = x_max - x_min;
     roi.rect.height = y_max - y_min;
-    roi.rect.motorola_reserved = 0;
 }
 
 /*===========================================================================
@@ -6898,6 +6894,9 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
             gCamCapability[cameraId]->active_array_size.width,
             gCamCapability[cameraId]->active_array_size.height};
     staticInfo.update(ANDROID_SENSOR_INFO_ACTIVE_ARRAY_SIZE,
+            active_array_size, sizeof(active_array_size)/sizeof(active_array_size[0]));
+    // Required with the RAW capability. No distortion correction is applied.
+    staticInfo.update(ANDROID_SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE,
             active_array_size, sizeof(active_array_size)/sizeof(active_array_size[0]));
 
     staticInfo.update(ANDROID_SENSOR_INFO_WHITE_LEVEL,
@@ -7505,10 +7504,8 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
     if (supportBurst) {
         available_capabilities.add(ANDROID_REQUEST_AVAILABLE_CAPABILITIES_BURST_CAPTURE);
     }
-#if 0
     available_capabilities.add(ANDROID_REQUEST_AVAILABLE_CAPABILITIES_PRIVATE_REPROCESSING);
     available_capabilities.add(ANDROID_REQUEST_AVAILABLE_CAPABILITIES_YUV_REPROCESSING);
-#endif
     if (hfrEnable && available_hfr_configs.array()) {
         available_capabilities.add(
                 ANDROID_REQUEST_AVAILABLE_CAPABILITIES_CONSTRAINED_HIGH_SPEED_VIDEO);
@@ -7785,6 +7782,7 @@ int QCamera3HardwareInterface::initStaticMetadata(uint32_t cameraId)
        ANDROID_SENSOR_FORWARD_MATRIX2, ANDROID_SENSOR_COLOR_TRANSFORM1,
        ANDROID_SENSOR_COLOR_TRANSFORM2, ANDROID_SENSOR_CALIBRATION_TRANSFORM1,
        ANDROID_SENSOR_CALIBRATION_TRANSFORM2, ANDROID_SENSOR_INFO_ACTIVE_ARRAY_SIZE,
+       ANDROID_SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE,
        ANDROID_SENSOR_INFO_SENSITIVITY_RANGE, ANDROID_SENSOR_INFO_COLOR_FILTER_ARRANGEMENT,
        ANDROID_SENSOR_INFO_EXPOSURE_TIME_RANGE, ANDROID_SENSOR_INFO_MAX_FRAME_DURATION,
        ANDROID_SENSOR_INFO_PHYSICAL_SIZE, ANDROID_SENSOR_INFO_PIXEL_ARRAY_SIZE,
@@ -8532,6 +8530,10 @@ camera_metadata_t* QCamera3HardwareInterface::translateCapabilityToMetadata(int 
     int32_t fps_range[2] = {0, 0};
     for (uint32_t i = 0; i < gCamCapability[mCameraId]->fps_ranges_tbl_cnt;
             i++) {
+        // As the stock HAL, never pick a default range above 30 fps
+        if (gCamCapability[mCameraId]->fps_ranges_tbl[i].max_fps > 30.0f) {
+            continue;
+        }
         float range = gCamCapability[mCameraId]->fps_ranges_tbl[i].max_fps -
             gCamCapability[mCameraId]->fps_ranges_tbl[i].min_fps;
         if (type == CAMERA3_TEMPLATE_PREVIEW ||
@@ -9013,26 +9015,8 @@ int32_t QCamera3HardwareInterface::setHalFpsRange(const CameraMetadata &settings
     fps_range.video_min_fps = fps_range.min_fps;
     fps_range.video_max_fps = fps_range.max_fps;
 
-    mRequestedFpsRange[0] = (int32_t)fps_range.min_fps;
-    mRequestedFpsRange[1] = (int32_t)fps_range.max_fps;
-
     LOGD("aeTargetFpsRange fps: [%f %f]",
             fps_range.min_fps, fps_range.max_fps);
-
-    // Workaround Qualcomm mm-camera backend AEC bug where high min FPS (such as [30, 30]
-    // in video recording / camcorder mode) restricts the low-light ISO gain tables and
-    // caps exposure time to 33.3ms, resulting in very dark video in dim/low-light scenes.
-    // The backend AEC expects min FPS <= 19.99 (ideally 15.0) to unlock full ISO range
-    // and dynamic shutter time down to 15fps.
-    if (CAMERA3_STREAM_CONFIGURATION_CONSTRAINED_HIGH_SPEED_MODE != mOpMode &&
-            fps_range.max_fps < MIN_FPS_FOR_BATCH_MODE) {
-        if (fps_range.min_fps > 15.0f) {
-            fps_range.min_fps = 15.0f;
-        }
-        if (fps_range.video_min_fps > 15.0f) {
-            fps_range.video_min_fps = 15.0f;
-        }
-    }
     /* In CONSTRAINED_HFR_MODE, sensor_fps is derived from aeTargetFpsRange as
      * follows:
      * ---------------------------------------------------------------|
@@ -10922,29 +10906,23 @@ int32_t QCamera3HardwareInterface::startAllChannels()
 int32_t QCamera3HardwareInterface::notifyErrorForPendingRequests()
 {
     int32_t rc = NO_ERROR;
-    unsigned int frameNum = 0;
     camera3_capture_result_t result;
     camera3_stream_buffer_t *pStream_Buf = NULL;
 
     memset(&result, 0, sizeof(camera3_capture_result_t));
 
-    if (mPendingRequestsList.size() > 0) {
-        pendingRequestIterator i = mPendingRequestsList.begin();
-        frameNum = i->frame_number;
-    } else {
-        /* There might still be pending buffers even though there are
-         no pending requests. Setting the frameNum to MAX so that
-         all the buffers with smaller frame numbers are returned */
-        frameNum = UINT_MAX;
-    }
-
-    LOGH("Oldest frame num on mPendingRequestsList = %u",
-       frameNum);
-
     for (auto req = mPendingBuffersMap.mPendingBuffersInRequest.begin();
             req != mPendingBuffersMap.mPendingBuffersInRequest.end(); ) {
 
-        if (req->frame_number < frameNum) {
+        // Frames do not necessarily complete in order, so the two lists may
+        // not match one to one
+        pendingRequestIterator i = mPendingRequestsList.begin();
+        while (i != mPendingRequestsList.end() &&
+                i->frame_number != req->frame_number) {
+            i++;
+        }
+
+        if (i == mPendingRequestsList.end()) {
             // Send Error notify to frameworks for each buffer for which
             // metadata buffer is already sent
             LOGH("Sending ERROR BUFFER for frame %d for %d buffer(s)",
@@ -10959,6 +10937,7 @@ int32_t QCamera3HardwareInterface::notifyErrorForPendingRequests()
                 sizeof(camera3_stream_buffer_t)*req->mPendingBufferList.size());
             result.result = NULL;
             result.frame_number = req->frame_number;
+            result.input_buffer = NULL;
             result.num_output_buffers = req->mPendingBufferList.size();
             result.output_buffers = pStream_Buf;
 
@@ -10993,9 +10972,7 @@ int32_t QCamera3HardwareInterface::notifyErrorForPendingRequests()
             delete [] pStream_Buf;
         } else {
 
-            // Go through the pending requests info and send error request to framework
-            pendingRequestIterator i = mPendingRequestsList.begin(); //make sure i is at the beginning
-
+            // The result is still pending, send error request to framework
             LOGH("Sending ERROR REQUEST for frame %d", req->frame_number);
 
             // Send error notify to frameworks
@@ -11040,7 +11017,7 @@ int32_t QCamera3HardwareInterface::notifyErrorForPendingRequests()
 
             mCallbackOps->process_capture_result(mCallbackOps, &result);
             delete [] pStream_Buf;
-            i = erasePendingRequest(i);
+            erasePendingRequest(i);
         }
     }
 

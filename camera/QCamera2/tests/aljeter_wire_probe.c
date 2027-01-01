@@ -21,9 +21,9 @@ void __aeabi_memcpy8(void *out, const void *in, size_t size) { memcpy(out, in, s
 void __aeabi_memclr4(void *out, size_t size) { memset(out, 0, size); }
 void __aeabi_memclr8(void *out, size_t size) { memset(out, 0, size); }
 
-void sanders_clear(metadata_buffer_t *metadata) { clear_metadata_buffer(metadata); }
+void aljeter_clear(metadata_buffer_t *metadata) { clear_metadata_buffer(metadata); }
 
-int sanders_fill(metadata_buffer_t *metadata)
+int aljeter_fill(metadata_buffer_t *metadata)
 {
     cam_stream_ID_t streams = {0};
     streams.num_streams = 2;

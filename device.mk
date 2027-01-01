@@ -47,7 +47,11 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-impl \
     android.hardware.camera.provider@2.4-service \
+    camera.msm8937 \
     libcamera_graphicbuffer_shim \
+    libmmcamera_interface \
+    libmmjpeg_interface \
+    libqomx_core \
     vendor.qti.hardware.camera.device@1.0.vendor
 
 # Fingerprint
@@ -101,10 +105,6 @@ PRODUCT_COPY_FILES += \
 # Sensors
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/sensors/sensor_def_qcomdev.conf:$(TARGET_COPY_OUT_VENDOR)/etc/sensors/sensor_def_qcomdev.conf
-
-# Shims
-PRODUCT_PACKAGES += \
-    libui_shim.vendor
 
 # Thermal
 PRODUCT_COPY_FILES += \

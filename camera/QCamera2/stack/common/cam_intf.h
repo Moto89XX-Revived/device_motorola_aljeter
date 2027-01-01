@@ -284,6 +284,7 @@ typedef struct{
     size_t zzhdr_sizes_tbl_cnt;                             /* Number of resolutions in zzHDR mode*/
     cam_dimension_t zzhdr_sizes_tbl[MAX_SIZES_CNT];         /* Table for ZZHDR supported sizes */
 
+    uint32_t motorola_reserved_quadra;
     size_t supported_quadra_cfa_dim_cnt;              /* Number of resolutions in Quadra CFA mode */
     cam_dimension_t quadra_cfa_dim[MAX_SIZES_CNT];    /* Table for Quadra CFA supported sizes */
     cam_format_t quadra_cfa_format;                   /* Quadra CFA output format */
@@ -454,6 +455,7 @@ typedef struct{
 
     /* Motorola extensions, shared with the proprietary camera daemon. */
     int32_t recommended_multishot_mode;
+    uint8_t motorola_reserved_sensor[16];
     char sensor_name[32];
 
     uint8_t flash_available;
@@ -509,6 +511,8 @@ typedef struct{
     /* Max size supported by ISP viewfinder path */
     cam_dimension_t max_viewfinder_size;
 
+    uint8_t motorola_reserved_viewfinder[16];
+
     /* Analysis buffer requirements */
     cam_analysis_info_t analysis_info[CAM_ANALYSIS_INFO_MAX];
 
@@ -553,6 +557,7 @@ typedef struct{
     cam_aec_convergence_type supported_instant_aec_modes[CAM_AEC_CONVERGENCE_MAX];
 
     /* Dual cam calibration data */
+    uint32_t motorola_reserved_calib;
     cam_related_system_calibration_data_t related_cam_calibration;
 
     /* Meta_RAW capability */
@@ -563,33 +568,6 @@ typedef struct{
     cam_dimension_t raw_meta_dim[MAX_SIZES_CNT];
     cam_sub_format_type_t sub_fmt[CAM_FORMAT_SUBTYPE_MAX];
 } cam_capability_t;
-
-/* The Sanders proprietary daemon and libmmcamera2_mct.so use this 32-bit
- * capability ABI. Keep the offsets stable when updating the shared headers. */
-#if UINTPTR_MAX == UINT32_MAX
-#define CAM_CAPABILITY_OFFSET_CHECK(field, offset) \
-    typedef char cam_capability_##field##_abi_check[ \
-        __builtin_offsetof(cam_capability_t, field) == (offset) ? 1 : -1]
-typedef char cam_capability_size_abi_check[
-    sizeof(cam_capability_t) == 0x54e8 ? 1 : -1];
-typedef char cam_capability_iso_mode_abi_check[
-    CAM_ISO_MODE_50 == 2 && CAM_ISO_MODE_100 == 3 && CAM_ISO_MODE_MAX == 9 ? 1 : -1];
-CAM_CAPABILITY_OFFSET_CHECK(picture_sizes_tbl_cnt, 0x05c8);
-CAM_CAPABILITY_OFFSET_CHECK(picture_sizes_tbl, 0x05cc);
-CAM_CAPABILITY_OFFSET_CHECK(picture_min_duration, 0x0710);
-CAM_CAPABILITY_OFFSET_CHECK(preview_sizes_tbl_cnt, 0x0868);
-CAM_CAPABILITY_OFFSET_CHECK(raw_dim, 0x2ae8);
-CAM_CAPABILITY_OFFSET_CHECK(raw_min_duration, 0x2e20);
-CAM_CAPABILITY_OFFSET_CHECK(active_array_size, 0x3418);
-CAM_CAPABILITY_OFFSET_CHECK(white_level, 0x342c);
-CAM_CAPABILITY_OFFSET_CHECK(sensor_name, 0x3748);
-CAM_CAPABILITY_OFFSET_CHECK(flash_available, 0x3768);
-CAM_CAPABILITY_OFFSET_CHECK(opaque_raw_fmt, 0x3dcc);
-CAM_CAPABILITY_OFFSET_CHECK(analysis_info, 0x3df8);
-CAM_CAPABILITY_OFFSET_CHECK(max_pixel_bandwidth, 0x3f38);
-#undef CAM_CAPABILITY_OFFSET_CHECK
-#endif
-
 
 typedef enum {
     CAM_STREAM_PARAM_TYPE_DO_REPROCESS = CAM_INTF_PARM_DO_REPROCESS,
@@ -617,7 +595,6 @@ typedef struct {
     /* opaque metadata required for reprocessing */
     int32_t private_data[MAX_METADATA_PRIVATE_PAYLOAD_SIZE_IN_BYTES];
     cam_rect_t crop_rect;
-    uint32_t motorola_reserved;
 } cam_reprocess_param;
 
 typedef struct {
@@ -647,6 +624,9 @@ typedef struct {
         cam_stream_img_prop_t imgProp;  /* image properties of current frame */
         cam_request_frames frameRequest; /*do TNR process*/
         cam_perf_mode_t perf_mode;       /*request operational mode*/
+        /* The Motorola union is 8 byte aligned and larger than the
+         * members above. */
+        uint64_t motorola_reserved[4093];
     };
 } cam_stream_parm_buffer_t;
 
@@ -714,6 +694,7 @@ typedef struct {
    /* Subformat for this stream */
     cam_sub_format_type_t sub_format_type;
 
+    uint32_t motorola_reserved[2];
 } cam_stream_info_t;
 
 /*****************************************************************************
@@ -821,10 +802,8 @@ typedef struct {
     INCLUDE(CAM_INTF_META_AUTOFOCUS_DATA,               cam_auto_focus_data_t,          1);
     INCLUDE(CAM_INTF_META_CDS_DATA,                     cam_cds_data_t,                 1);
     INCLUDE(CAM_INTF_PARM_UPDATE_DEBUG_LEVEL,           uint32_t,                       1);
-    INCLUDE(CAM_INTF_META_MOTOROLA_266,                uint8_t,                        1);
-    INCLUDE(CAM_INTF_META_MOTOROLA_267,                uint32_t,                       1);
-    INCLUDE(CAM_INTF_META_MOTOROLA_269,                uint64_t,                       3);
-    INCLUDE(CAM_INTF_META_MOTOROLA_270,                uint64_t,                       3);
+    uint32_t motorola_metadata_reserved[3];
+    INCLUDE(CAM_INTF_META_MOTOROLA_20,                  uint32_t,                      59);
 
     /* Specific to HAl1 */
     INCLUDE(CAM_INTF_META_CROP_DATA,                    cam_crop_data_t,                1);
@@ -849,7 +828,7 @@ typedef struct {
     INCLUDE(CAM_INTF_META_FRAME_DROPPED,                cam_stream_ID_t,             1);
     INCLUDE(CAM_INTF_META_FRAME_NUMBER,                 uint32_t,                    1);
     INCLUDE(CAM_INTF_META_URGENT_FRAME_NUMBER,          uint32_t,                    1);
-    INCLUDE(CAM_INTF_META_MOTOROLA_113,                uint32_t,                    1);
+    INCLUDE(CAM_INTF_META_MOTOROLA_116,                 uint32_t,                    1);
     INCLUDE(CAM_INTF_META_COLOR_CORRECT_MODE,           uint32_t,                    1);
     INCLUDE(CAM_INTF_META_COLOR_CORRECT_TRANSFORM,      cam_color_correct_matrix_t,  1);
     INCLUDE(CAM_INTF_META_COLOR_CORRECT_GAINS,          cam_color_correct_gains_t,   1);
@@ -887,7 +866,6 @@ typedef struct {
     INCLUDE(CAM_INTF_META_NOISE_REDUCTION_STRENGTH,     uint32_t,                    1);
     INCLUDE(CAM_INTF_META_SCALER_CROP_REGION,           cam_crop_region_t,           1);
     INCLUDE(CAM_INTF_META_SCENE_FLICKER,                uint32_t,                    1);
-    INCLUDE(CAM_INTF_META_MOTOROLA_145,                uint32_t,                    1);
     INCLUDE(CAM_INTF_META_SENSOR_EXPOSURE_TIME,         int64_t,                     1);
     INCLUDE(CAM_INTF_META_SENSOR_FRAME_DURATION,        int64_t,                     1);
     INCLUDE(CAM_INTF_META_SENSOR_SENSITIVITY,           int32_t,                     1);
@@ -944,7 +922,7 @@ typedef struct {
     /* read only */
     INCLUDE(CAM_INTF_PARM_QUERY_FLASH4SNAP,             int32_t,                     1);
     INCLUDE(CAM_INTF_PARM_EXPOSURE,                     int32_t,                     1);
-    INCLUDE(CAM_INTF_PARM_SHARPNESS,                    int32_t,                     1);
+    INCLUDE(CAM_INTF_PARM_SHARPNESS,                    int32_t,                     2);
     INCLUDE(CAM_INTF_PARM_CONTRAST,                     int32_t,                     1);
     INCLUDE(CAM_INTF_PARM_SATURATION,                   int32_t,                     1);
     INCLUDE(CAM_INTF_PARM_BRIGHTNESS,                   int32_t,                     1);
@@ -1000,8 +978,11 @@ typedef struct {
 
 
     /* HAL3 specific */
-    INCLUDE(CAM_INTF_META_MOTOROLA_102,                uint32_t,                 1);
-    INCLUDE(CAM_INTF_META_MOTOROLA_182,                uint8_t,                  1);
+    INCLUDE(CAM_INTF_META_MOTOROLA_104,                 uint32_t,                    1);
+    INCLUDE(CAM_INTF_META_MOTOROLA_105,                 uint32_t,                    1);
+    INCLUDE(CAM_INTF_META_MOTOROLA_184,                 uint8_t,                     1);
+    INCLUDE(CAM_INTF_META_MOTOROLA_249,                 uint32_t,                    1);
+    INCLUDE(CAM_INTF_META_MOTOROLA_250,                 uint32_t,                    7);
     INCLUDE(CAM_INTF_META_STREAM_INFO,                 cam_stream_size_info_t,   1);
     INCLUDE(CAM_INTF_META_AEC_MODE,                     uint32_t,                    1);
     INCLUDE(CAM_INTF_META_AEC_PRECAPTURE_TRIGGER,       cam_trigger_t,               1);
@@ -1054,7 +1035,7 @@ typedef struct {
     INCLUDE(CAM_INTF_PARM_JPEG_ENCODE_CROP,             cam_stream_crop_info_t,      1);
     INCLUDE(CAM_INTF_PARM_JPEG_SCALE_DIMENSION,         cam_dimension_t,             1);
     INCLUDE(CAM_INTF_META_FOCUS_DEPTH_INFO,             uint8_t,                     1);
-    uint32_t motorola_metadata_tail[4];
+    uint8_t motorola_metadata_tail[192];
 } metadata_data_t;
 
 /* Update clear_metadata_buffer() function when a new is_xxx_valid is added to
@@ -1132,6 +1113,6 @@ static inline void clear_metadata_buffer(metadata_buffer_t *meta)
 }
 #endif
 
-#include "cam_sanders_abi.h"
+#include "cam_aljeter_abi.h"
 
 #endif /* __QCAMERA_INTF_H__ */

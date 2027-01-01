@@ -23,7 +23,7 @@ using android::status_t;
 std::atomic<const void*> proxyVtable{nullptr};
 
 // The EIS blob allocates only 0x88 bytes; the Motorola GPU mapper allocates
-// 0xa0 bytes. Never construct a current GraphicBuffer in either allocation.
+// 0x98 bytes. Never construct a current GraphicBuffer in either allocation.
 // Keep a small RefBase object there and own a separately allocated buffer.
 class LegacyGraphicBuffer final
     : public android::ANativeObjectBase<ANativeWindowBuffer, LegacyGraphicBuffer, RefBase> {

@@ -55,10 +55,6 @@ blob_fixups: blob_fixups_user_type = {
     'vendor/lib64/hw/keystore.msm8937.so': blob_fixup()
         .call(set_soname, 'keystore.msm8937.so', need_tmp_dir=False),
 
-    'vendor/lib/hw/camera.msm8937.so': blob_fixup()
-        .binary_regex_replace(rb'service\.bootanim\.exit', b'service.bootanim.hold')
-        .remove_needed('android.frameworks.displayservice@1.0.so'),
-
     'vendor/lib/libgralloc1.so': blob_fixup()
         .replace_needed('libgrallocutils.so', 'libgralloc1shim.so'),
 
@@ -68,26 +64,22 @@ blob_fixups: blob_fixups_user_type = {
         .add_needed('libcamera_graphicbuffer_shim.so')
         .binary_regex_replace(rb'(_ZNK?7android13)GraphicBuffer', rb'\1SandersBuffer'),
 
-    (
-        'vendor/lib/libmmcamera_vstab_module.so',
-        'vendor/lib/libjscore.so',
-    ): blob_fixup()
-        .replace_needed('libgui.so', 'libgui_shim_vendor.so')
-        .replace_needed('libui.so', 'libui_shim.so'),
+    'vendor/lib/libmmcamera_vstab_module.so': blob_fixup()
+        .replace_needed('libgui.so', 'libgui_shim_vendor.so'),
 
     'vendor/lib/libmmcamera_faceproc.so': blob_fixup()
         .clear_symbol_version('__aeabi_memcpy')
         .clear_symbol_version('__aeabi_memset')
         .clear_symbol_version('__gnu_Unwind_Find_exidx'),
 
+    'vendor/lib/libmmcamera2_stats_modules.so': blob_fixup()
+        .binary_regex_replace(b'\x60\xf9\x5f\x07', b'\x60\xf9\x4f\x07'),
+
     'vendor/lib/libmmcamera2_pproc_modules.so': blob_fixup()
         .binary_regex_replace(b'ro.product.manufacturer', b'ro.product.nopefacturer'),
 
     (
-        'vendor/lib/libarcsoft_beautyshot.so',
-        'vendor/lib/libfamily_photo.so',
         'vendor/lib/libmmcamera_hdr_gb_lib.so',
-        'vendor/lib/libmorpho_image_stabilizer4.so',
         'vendor/lib/libubifocus.so',
     ): blob_fixup()
         .replace_needed('libstdc++.so', 'libstdc++_vendor.so'),

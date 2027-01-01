@@ -119,6 +119,73 @@ int32_t QCameraFlash::registerCallbacks(
 }
 
 /*===========================================================================
+ * FUNCTION   : sharesFlash
+ *
+ * DESCRIPTION: Whether two cameras use the same flash node
+ *
+ * PARAMETERS :
+ *   @camera_id : Camera id.
+ *   @other_id  : Camera id to compare with.
+ *
+ * RETURN     : true if both have a flash and it is the same one
+ *==========================================================================*/
+bool QCameraFlash::sharesFlash(const int camera_id, const int other_id)
+{
+    bool hasFlash = false;
+    bool otherHasFlash = false;
+    char flashNode[QCAMERA_MAX_FILEPATH_LENGTH];
+    char otherNode[QCAMERA_MAX_FILEPATH_LENGTH];
+
+    QCamera3HardwareInterface::getFlashInfo(camera_id, hasFlash, flashNode);
+    QCamera3HardwareInterface::getFlashInfo(other_id, otherHasFlash, otherNode);
+
+    return hasFlash && otherHasFlash && !strcmp(flashNode, otherNode);
+}
+
+/*===========================================================================
+ * FUNCTION   : isFlashInUse
+ *
+ * DESCRIPTION: Whether an open camera holds the flash of a given camera
+ *
+ * PARAMETERS :
+ *   @camera_id : Camera id.
+ *
+ * RETURN     : true if the flash is reserved
+ *==========================================================================*/
+bool QCameraFlash::isFlashInUse(const int camera_id)
+{
+    for (int i = 0; i < MM_CAMERA_MAX_NUM_SENSORS; i++) {
+        if (m_cameraOpen[i] && ((i == camera_id) || sharesFlash(camera_id, i))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*===========================================================================
+ * FUNCTION   : notifyTorchStatus
+ *
+ * DESCRIPTION: Report the torch status of a camera to the framework
+ *
+ * PARAMETERS :
+ *   @camera_id : Camera id.
+ *   @status    : New torch mode status.
+ *
+ * RETURN     : None
+ *==========================================================================*/
+void QCameraFlash::notifyTorchStatus(const int camera_id, const int status)
+{
+    if (m_callbacks == NULL || m_callbacks->torch_mode_status_change == NULL) {
+        LOGE("Callback is not defined!");
+        return;
+    }
+
+    char cameraIdStr[STRING_LENGTH_OF_64_BIT_NUMBER];
+    snprintf(cameraIdStr, STRING_LENGTH_OF_64_BIT_NUMBER, "%d", camera_id);
+    m_callbacks->torch_mode_status_change(m_callbacks, cameraIdStr, status);
+}
+
+/*===========================================================================
  * FUNCTION   : initFlash
  *
  * DESCRIPTION: Reserve and initialize the flash unit associated with a
@@ -160,7 +227,7 @@ int32_t QCameraFlash::initFlash(const int camera_id)
         LOGE("No flash available for camera id: %d",
                 camera_id);
         retVal = -ENOSYS;
-    } else if (m_cameraOpen[camera_id]) {
+    } else if (isFlashInUse(camera_id)) {
         LOGE("Camera in use for camera id: %d",
                 camera_id);
         retVal = -EBUSY;
@@ -168,6 +235,15 @@ int32_t QCameraFlash::initFlash(const int camera_id)
         LOGD("Flash is already inited for camera id: %d",
                 camera_id);
     } else {
+        // Turn off the torch of any camera sharing this flash
+        for (int i = 0; i < MM_CAMERA_MAX_NUM_SENSORS; i++) {
+            if ((i != camera_id) && (m_flashFds[i] >= 0) &&
+                    sharesFlash(camera_id, i)) {
+                deinitFlash(i);
+                notifyTorchStatus(i, TORCH_MODE_STATUS_AVAILABLE_OFF);
+            }
+        }
+
         m_flashFds[camera_id] = open(flashPath, O_RDWR | O_NONBLOCK);
 
         if (m_flashFds[camera_id] < 0) {
@@ -179,10 +255,7 @@ int32_t QCameraFlash::initFlash(const int camera_id)
             struct msm_flash_init_info_t init_info;
             memset(&cfg, 0, sizeof(struct msm_flash_cfg_data_t));
             memset(&init_info, 0, sizeof(struct msm_flash_init_info_t));
-            /* Sanders' front flash is backed by the GPIO flash driver. */
-            init_info.flash_driver_type =
-                    (strstr(flashNode, "gpio") != NULL) ?
-                    FLASH_DRIVER_GPIO : FLASH_DRIVER_DEFAULT;
+            init_info.flash_driver_type = FLASH_DRIVER_DEFAULT;
             cfg.cfg.flash_init_info = &init_info;
             cfg.cfg_type = CFG_FLASH_INIT;
             retVal = ioctl(m_flashFds[camera_id],
@@ -238,8 +311,8 @@ int32_t QCameraFlash::setFlashMode(const int camera_id, const bool mode)
         retVal = -EINVAL;
     }  else {
         memset(&cfg, 0, sizeof(struct msm_flash_cfg_data_t));
-        for (int i = 0; i < MAX_LED_TRIGGERS; i++)
-            cfg.flash_current[i] = QCAMERA_TORCH_CURRENT_VALUE;
+        // As the stock HAL: LED 1 for the front camera, LED 0 otherwise.
+        cfg.flash_current[camera_id == 1 ? 1 : 0] = QCAMERA_TORCH_CURRENT_VALUE;
         cfg.cfg_type = mode ? CFG_FLASH_LOW: CFG_FLASH_OFF;
 
         retVal = ioctl(m_flashFds[camera_id],
@@ -284,6 +357,7 @@ int32_t QCameraFlash::deinitFlash(const int camera_id)
         setFlashMode(camera_id, false);
 
         struct msm_flash_cfg_data_t cfg;
+        memset(&cfg, 0, sizeof(cfg));
         cfg.cfg_type = CFG_FLASH_RELEASE;
         retVal = ioctl(m_flashFds[camera_id],
                 VIDIOC_MSM_FLASH_CFG,
@@ -325,34 +399,25 @@ int32_t QCameraFlash::reserveFlashForCamera(const int camera_id)
         LOGD("Flash already reserved for camera id: %d",
                 camera_id);
     } else {
-        if (m_flashOn[camera_id]) {
-            setFlashMode(camera_id, false);
-            deinitFlash(camera_id);
+        // Turn off the torch of this camera and of any sharing its flash
+        for (int i = 0; i < MM_CAMERA_MAX_NUM_SENSORS; i++) {
+            if ((m_flashFds[i] >= 0) &&
+                    ((i == camera_id) || sharesFlash(camera_id, i))) {
+                deinitFlash(i);
+            }
         }
         m_cameraOpen[camera_id] = true;
-
-        bool hasFlash = false;
-        char flashNode[QCAMERA_MAX_FILEPATH_LENGTH];
-
-        QCamera3HardwareInterface::getFlashInfo(camera_id,
-                hasFlash,
-                flashNode);
 
         if (m_callbacks == NULL ||
                 m_callbacks->torch_mode_status_change == NULL) {
             LOGE("Callback is not defined!");
             retVal = -ENOSYS;
-        } else if (!hasFlash) {
-            LOGD("Suppressing callback "
-                    "because no flash exists for camera id: %d",
-                    camera_id);
         } else {
-            char cameraIdStr[STRING_LENGTH_OF_64_BIT_NUMBER];
-            snprintf(cameraIdStr, STRING_LENGTH_OF_64_BIT_NUMBER,
-                    "%d", camera_id);
-            m_callbacks->torch_mode_status_change(m_callbacks,
-                    cameraIdStr,
-                    TORCH_MODE_STATUS_NOT_AVAILABLE);
+            for (int i = 0; i < MM_CAMERA_MAX_NUM_SENSORS; i++) {
+                if (sharesFlash(camera_id, i)) {
+                    notifyTorchStatus(i, TORCH_MODE_STATUS_NOT_AVAILABLE);
+                }
+            }
         }
     }
 
@@ -386,28 +451,17 @@ int32_t QCameraFlash::releaseFlashFromCamera(const int camera_id)
     } else {
         m_cameraOpen[camera_id] = false;
 
-        bool hasFlash = false;
-        char flashNode[QCAMERA_MAX_FILEPATH_LENGTH];
-
-        QCamera3HardwareInterface::getFlashInfo(camera_id,
-                hasFlash,
-                flashNode);
-
         if (m_callbacks == NULL ||
                 m_callbacks->torch_mode_status_change == NULL) {
             LOGE("Callback is not defined!");
             retVal = -ENOSYS;
-        } else if (!hasFlash) {
-            LOGD("Suppressing callback "
-                    "because no flash exists for camera id: %d",
-                    camera_id);
         } else {
-            char cameraIdStr[STRING_LENGTH_OF_64_BIT_NUMBER];
-            snprintf(cameraIdStr, STRING_LENGTH_OF_64_BIT_NUMBER,
-                    "%d", camera_id);
-            m_callbacks->torch_mode_status_change(m_callbacks,
-                    cameraIdStr,
-                    TORCH_MODE_STATUS_AVAILABLE_OFF);
+            for (int i = 0; i < MM_CAMERA_MAX_NUM_SENSORS; i++) {
+                // Not while another open camera still holds the flash
+                if (sharesFlash(camera_id, i) && !isFlashInUse(i)) {
+                    notifyTorchStatus(i, TORCH_MODE_STATUS_AVAILABLE_OFF);
+                }
+            }
         }
     }
 

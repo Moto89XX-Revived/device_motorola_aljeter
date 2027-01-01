@@ -39,7 +39,7 @@ extern "C" {
 
 namespace qcamera {
 
-#define QCAMERA_TORCH_CURRENT_VALUE 200
+#define QCAMERA_TORCH_CURRENT_VALUE 180
 
 class QCameraFlash {
 public:
@@ -57,6 +57,11 @@ private:
     virtual ~QCameraFlash();
     QCameraFlash(const QCameraFlash&);
     QCameraFlash& operator=(const QCameraFlash&);
+
+    // More than one camera may use the same flash node
+    bool sharesFlash(const int camera_id, const int other_id);
+    bool isFlashInUse(const int camera_id);
+    void notifyTorchStatus(const int camera_id, const int status);
 
     const camera_module_callbacks_t *m_callbacks;
     int32_t m_flashFds[MM_CAMERA_MAX_NUM_SENSORS];
