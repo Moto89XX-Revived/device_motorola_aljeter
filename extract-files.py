@@ -49,6 +49,12 @@ def set_soname(_ctx, _file, file_path, name, **_kwargs):
 
 
 blob_fixups: blob_fixups_user_type = {
+    'vendor/lib64/hw/gatekeeper.msm8937.so': blob_fixup()
+        .call(set_soname, 'gatekeeper.msm8937.so', need_tmp_dir=False),
+
+    'vendor/lib64/hw/keystore.msm8937.so': blob_fixup()
+        .call(set_soname, 'keystore.msm8937.so', need_tmp_dir=False),
+
     'vendor/lib/hw/camera.msm8937.so': blob_fixup()
         .binary_regex_replace(rb'service\.bootanim\.exit', b'service.bootanim.hold')
         .remove_needed('android.frameworks.displayservice@1.0.so'),
