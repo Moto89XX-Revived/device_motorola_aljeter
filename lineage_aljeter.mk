@@ -1,28 +1,25 @@
 #
-# Copyright (C) 2019 The LineageOS Project
+# Copyright (C) 2026 The LineageOS Project
 #
 # SPDX-License-Identifier: Apache-2.0
 #
 
-# Inherit from aljeter device
-$(call inherit-product, device/motorola/aljeter/device.mk)
-$(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
-# Targets
+# Device
+$(call inherit-product, $(LOCAL_PATH)/device.mk)
+
 TARGET_BOOT_ANIMATION_RES := 720
-TARGET_INCLUDE_PIXEL_CHARGER := true
 
-PRODUCT_GMS_CLIENTID_BASE := android-motorola
-
-# Device identifier. This must come after all inclusions.
-PRODUCT_NAME := lineage_aljeter
-PRODUCT_DEVICE := aljeter
 PRODUCT_BRAND := motorola
-PRODUCT_MODEL := Moto G6 Play
+PRODUCT_DEVICE := aljeter
 PRODUCT_MANUFACTURER := motorola
+PRODUCT_MODEL := Moto G6 Play
+PRODUCT_NAME := lineage_aljeter
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    BuildDesc="aljeter-user 9 PPPS29.55-35-18-7 6a0d0 release-keys"
-    BuildFingerprint=motorola/aljeter/aljeter:9/PPPS29.55-35-18-7/6a0d0:user/release-keys \
-    Devicename=aljeter
+    BuildFingerprint="motorola/aljeter/aljeter:9/PPPS29.55-35-18-7/6a0d0:user/release-keys" \
+    BuildDesc="aljeter-user 9 PPPS29.55-35-18-7 6a0d0 release-keys" \
+    DeviceName=aljeter

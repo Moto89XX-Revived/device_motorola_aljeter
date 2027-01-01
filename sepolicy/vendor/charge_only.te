@@ -1,0 +1,2 @@
+allow charge_only chargeonly_data_file:dir create_dir_perms;
+allow charge_only mnt_vendor_file:file r_file_perms;

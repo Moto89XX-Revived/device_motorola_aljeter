@@ -1,0 +1,3 @@
+bluetooth.device.default_name=Moto G6 Play
+ro.hardware.sensors=aljeter
+ro.sf.lcd_density=300

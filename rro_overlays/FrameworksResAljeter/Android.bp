@@ -1,0 +1,6 @@
+runtime_resource_overlay {
+    name: "FrameworksResAljeter",
+    theme: "FrameworksResAljeter",
+    vendor: true,
+    aaptflags: ["--keep-raw-values"],
+}

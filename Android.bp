@@ -1,6 +1,13 @@
-soong_namespace {
-}
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
 
-subdirs = [
-    "*"
-]
+soong_namespace {
+    imports: [
+        "device/motorola/msm8953-common",
+        "hardware/qcom-caf/msm8953",
+        "vendor/qcom/opensource/display",
+    ],
+}

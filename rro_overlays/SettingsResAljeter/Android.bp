@@ -1,0 +1,6 @@
+runtime_resource_overlay {
+    name: "SettingsResAljeter",
+    theme: "SettingsResAljeter",
+    vendor: true,
+    aaptflags: ["--keep-raw-values"],
+}

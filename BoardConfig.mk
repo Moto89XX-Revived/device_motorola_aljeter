@@ -1,208 +1,83 @@
 #
-# Copyright (C) 2022 The LineageOS Project
+# Copyright (C) 2026 The LineageOS Project
 #
 # SPDX-License-Identifier: Apache-2.0
 #
 
 DEVICE_PATH := device/motorola/aljeter
 
-# Assert
+# Inherit from msm8953-common
+include device/motorola/msm8953-common/BoardConfigCommon.mk
+
+# Assertions
 TARGET_OTA_ASSERT_DEVICE := aljeter
-
-# Architecture/Platform
-TARGET_ARCH := arm64
-TARGET_ARCH_VARIANT := armv8-a
-TARGET_CPU_ABI := arm64-v8a
-TARGET_CPU_ABI2 :=
-TARGET_CPU_VARIANT := generic
-TARGET_CPU_VARIANT_RUNTIME := cortex-a53
-
-TARGET_2ND_ARCH := arm
-TARGET_2ND_ARCH_VARIANT := armv8-a
-TARGET_2ND_CPU_ABI := armeabi-v7a
-TARGET_2ND_CPU_ABI2 := armeabi
-TARGET_2ND_CPU_VARIANT := cortex-a53
-
-TARGET_BOARD_PLATFORM := msm8937
-
-# Audio
-AUDIO_FEATURE_ENABLED_AAC_ADTS_OFFLOAD := true
-AUDIO_FEATURE_ENABLED_ANC_HEADSET := true
-AUDIO_FEATURE_ENABLED_ALAC_OFFLOAD := true
-AUDIO_FEATURE_ENABLED_APE_OFFLOAD  := true
-AUDIO_FEATURE_ENABLED_COMPRESS_VOIP := true
-AUDIO_FEATURE_ENABLED_CUSTOMSTEREO := true
-AUDIO_FEATURE_ENABLED_DEV_ARBI := true
-AUDIO_FEATURE_ENABLED_EXTENDED_COMPRESS_FORMAT := true
-AUDIO_FEATURE_ENABLED_EXTN_FORMATS := true
-AUDIO_FEATURE_ENABLED_FM_POWER_OPT := true
-AUDIO_FEATURE_ENABLED_FLAC_OFFLOAD := true
-AUDIO_FEATURE_ENABLED_FLUENCE := true
-AUDIO_FEATURE_ENABLED_HFP := true
-AUDIO_FEATURE_ENABLED_KPI_OPTIMIZE := false
-AUDIO_FEATURE_ENABLED_MULTI_VOICE_SESSIONS := true
-AUDIO_FEATURE_ENABLED_PCM_OFFLOAD := true
-AUDIO_FEATURE_ENABLED_PCM_OFFLOAD_24 := true
-AUDIO_FEATURE_ENABLED_VORBIS_OFFLOAD := true
-AUDIO_FEATURE_ENABLED_WMA_OFFLOAD  := true
-AUDIO_USE_LL_AS_PRIMARY_OUTPUT := true
-BOARD_SUPPORTS_SOUND_TRIGGER := false
-BOARD_USES_ALSA_AUDIO := true
-
-# Bootloader
-TARGET_BOOTLOADER_BOARD_NAME := MSM8937
-TARGET_NO_BOOTLOADER := true
-
-# Build
-BUILD_BROKEN_DUP_RULES := true
-BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
-BUILD_BROKEN_INCORRECT_PARTITION_IMAGES := true
-
-# Charger
-BACKLIGHT_PATH := /sys/class/leds/lcd-backlight/brightness
-BOARD_NO_CHARGER_LED := true
 
 # Display
 TARGET_SCREEN_DENSITY := 300
 
-# GPS
-TARGET_NO_RPC := true
-TARGET_USES_HARDWARE_QCOM_GPS := false
-
-# VINTF
-DEVICE_FRAMEWORK_MANIFEST_FILE := \
-    $(DEVICE_PATH)/configs/vintf/framework_manifest.xml
-
-DEVICE_MANIFEST_FILE := \
-    $(DEVICE_PATH)/configs/vintf/manifest.xml
-
-DEVICE_MATRIX_FILE   := \
-    hardware/qcom-caf/common/compatibility_matrix.xml
-
-DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := \
-    $(DEVICE_PATH)/configs/vintf/framework_compatibility_matrix.xml \
-    hardware/qcom-caf/common/vendor_framework_compatibility_matrix.xml \
-    hardware/qcom-caf/common/vendor_framework_compatibility_matrix_legacy.xml \
-    vendor/lineage/config/device_framework_matrix.xml
-
-TARGET_FS_CONFIG_GEN += \
-    $(DEVICE_PATH)/config.fs \
-    $(DEVICE_PATH)/mot_aids.fs
+# HIDL
+DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/vintf/manifest.xml
 
 # Kernel
-BOARD_KERNEL_PAGESIZE := 2048
-BOARD_KERNEL_BASE := 0x80000000
-BOARD_KERNEL_TAGS_OFFSET := 0x00000100
-BOARD_RAMDISK_OFFSET := 0x1000000
-
-BOARD_KERNEL_CMDLINE := console=ttyHSL0,115200,n8 androidboot.console=ttyHSL0 androidboot.hardware=qcom user_debug=30 msm_rtb.filter=0x237 ehci-hcd.park=3 androidboot.bootdevice=7824900.sdhci lpm_levels.sleep_disabled=1 earlycon=msm_hsl_uart,0x78B0000 vmalloc=400M androidboot.usbconfigfs=true
-BOARD_KERNEL_CMDLINE += androidboot.android_dt_dir=/non-existent androidboot.boot_devices=soc/7824900.sdhci
-BOARD_KERNEL_CMDLINE += loop.max_part=7
-
-BOARD_KERNEL_SEPARATED_DT := true
+BOARD_KERNEL_CMDLINE += androidboot.super_partition=system
 BOARD_KERNEL_IMAGE_NAME := Image.gz
-BOARD_MKBOOTIMG_ARGS := --ramdisk_offset $(BOARD_RAMDISK_OFFSET) --tags_offset $(BOARD_KERNEL_TAGS_OFFSET)
+BOARD_KERNEL_SEPARATED_DT := true
+TARGET_KERNEL_CONFIG := vendor/aljeter_defconfig
+TARGET_KERNEL_RECOVERY_CONFIG := vendor/aljeter_recovery_defconfig
 
-BOARD_RAMDISK_USE_XZ := true
-TARGET_KERNEL_VERSION := 4.9
-
-TARGET_KERNEL_SOURCE := kernel/motorola/msm8937
-TARGET_KERNEL_CONFIG := aljeter_defconfig
-TARGET_KERNEL_RECOVERY_CONFIG := aljeter_recovery_defconfig
-
-# LLVM
-TARGET_KERNEL_ADDITIONAL_FLAGS := LLVM=1 LLVM_IAS=1
-
-# Libutils-v32
-PRODUCT_COPY_FILES += \
-    prebuilts/vndk/v32/arm/arch-arm-armv7-a-neon/shared/vndk-sp/libutils.so:$(TARGET_COPY_OUT_VENDOR)/lib/libutils-v32.so \
-    prebuilts/vndk/v32/arm64/arch-arm64-armv8-a/shared/vndk-sp/libutils.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libutils-v32.so
-
-# Media
-TARGET_USES_ION := true
+# Keymaster
+TARGET_PROVIDES_KEYMASTER := true
 
 # Metadata
 BOARD_USES_METADATA_PARTITION := true
 BOARD_SUPER_PARTITION_METADATA_DEVICE := system
 
-# Partitions
+# Partitions - Sizes & Dynamic Types
+TARGET_COPY_OUT_ODM := odm
+TARGET_COPY_OUT_PRODUCT := product
+TARGET_COPY_OUT_SYSTEM_EXT := system_ext
+
+BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
+
+# Partitions without reserved space are compressed
+BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_EROFS_COMPRESSOR := lz4hc,9
+
+BOARD_FLASH_BLOCK_SIZE := 131072
 BOARD_BOOTIMAGE_PARTITION_SIZE := 16777216
 BOARD_CACHEIMAGE_PARTITION_SIZE := 268435456
-BOARD_FLASH_BLOCK_SIZE := 131072
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 18976768
-TARGET_COPY_OUT_VENDOR := vendor
+BOARD_CACHEIMAGE_FILE_SYSTEM_TYPE := ext4
 
-# Partitions - Dynamic
+# Partitions - Retrofit Dynamic Partitions
 BOARD_SUPER_PARTITION_BLOCK_DEVICES := system vendor oem
 BOARD_SUPER_PARTITION_GROUPS := qti_dynamic_partitions
-BOARD_QTI_DYNAMIC_PARTITIONS_PARTITION_LIST := system vendor
+BOARD_QTI_DYNAMIC_PARTITIONS_PARTITION_LIST := product system system_ext vendor odm
 
-# Partitions - FS
-BOARD_CACHEIMAGE_FILE_SYSTEM_TYPE := ext4
-BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
-TARGET_USERIMAGES_USE_EXT4 := true
-TARGET_USERIMAGES_USE_F2FS := true
-
-# Partitions - Sizes
 BOARD_SUPER_PARTITION_SYSTEM_DEVICE_SIZE := 2516582400
-BOARD_SUPER_PARTITION_OEM_DEVICE_SIZE := 318767104
 BOARD_SUPER_PARTITION_VENDOR_DEVICE_SIZE := 419430400
-
+BOARD_SUPER_PARTITION_OEM_DEVICE_SIZE := 318767104
 BOARD_SUPER_PARTITION_SIZE := 3254779904
-BOARD_QTI_DYNAMIC_PARTITIONS_SIZE := 3250585600 # BOARD_SUPER_PARTITION_SIZE -4MB
+BOARD_QTI_DYNAMIC_PARTITIONS_SIZE := 3250585600 # BOARD_SUPER_PARTITION_SIZE - 4MB
 
-# Partitions - Reserved Sizes
 ifneq ($(WITH_GMS),true)
-BOARD_SYSTEMIMAGE_PARTITION_RESERVED_SIZE := 392265885
+BOARD_PRODUCTIMAGE_EXTFS_INODE_COUNT := -1
+BOARD_PRODUCTIMAGE_PARTITION_RESERVED_SIZE := 392265885
 BOARD_SYSTEMIMAGE_EXTFS_INODE_COUNT := -1
+BOARD_SYSTEMIMAGE_PARTITION_RESERVED_SIZE := 137264995
 endif
 
-# Power
-TARGET_USES_INTERACTION_BOOST := true
-
-# Product
-TARGET_PRODUCT_PROP += $(DEVICE_PATH)/product.prop
-
-# RIL
-ENABLE_VENDOR_RIL_SERVICE := true
-TARGET_USES_OLD_MNC_FORMAT := true
-
-# Qualcomm support
-BOARD_USES_QCOM_HARDWARE := true
+# Properties
+TARGET_PRODUCT_PROP += $(DEVICE_PATH)/properties/product.prop
+TARGET_VENDOR_PROP += $(DEVICE_PATH)/properties/vendor.prop
 
 # Recovery
 BOARD_USES_FULL_RECOVERY_IMAGE := true
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/rootdir/etc/fstab.qcom
-TARGET_RECOVERY_UPDATER_LIBS := librecovery_updater_motorola
-
-# Security patch level
-VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
-
-# Releasetools
-TARGET_RELEASETOOLS_EXTENSIONS := $(DEVICE_PATH)
 
 # SELinux
-include device/qcom/sepolicy-legacy-um/SEPolicy.mk
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
-SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
 
-# Treble
-BOARD_VNDK_VERSION := current
-
-# Wifi
-BOARD_HAS_QCOM_WLAN := true
-BOARD_WLAN_DEVICE := qcwcn
-BOARD_HOSTAPD_DRIVER := NL80211
-BOARD_HOSTAPD_PRIVATE_LIB := lib_driver_cmd_qcwcn
-BOARD_WPA_SUPPLICANT_DRIVER := NL80211
-BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_qcwcn
-PRODUCT_VENDOR_MOVE_ENABLED := true
-TARGET_DISABLE_WCNSS_CONFIG_COPY := true
-TARGET_HAS_BROKEN_WLAN_SET_INTERFACE := true
-WIFI_DRIVER_FW_PATH_AP := "ap"
-WIFI_DRIVER_FW_PATH_STA := "sta"
-WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
-WPA_SUPPLICANT_VERSION := VER_0_8_X
-
-# Inherit from the proprietary version
 include vendor/motorola/aljeter/BoardConfigVendor.mk

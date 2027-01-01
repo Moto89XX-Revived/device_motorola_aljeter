@@ -1,0 +1,6 @@
+runtime_resource_overlay {
+    name: "TelephonyResAljeter",
+    theme: "TelephonyResAljeter",
+    vendor: true,
+    aaptflags: ["--keep-raw-values"],
+}
