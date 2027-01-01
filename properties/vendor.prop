@@ -107,3 +107,7 @@ ro.usb.mtp=2e82
 ro.usb.mtp_adb=2e76
 ro.usb.ptp=2e83
 ro.usb.ptp_adb=2e84
+
+# Audio
+persist.vendor.audio.fluence.voicerec=true
+ro.vendor.audio.sdk.fluencetype=fluence

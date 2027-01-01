@@ -1,3 +1,9 @@
 bluetooth.device.default_name=Moto G6 Play
 ro.hardware.sensors=aljeter
 ro.sf.lcd_density=300
+
+# Audio, as stock
+af.fast_track_multiplier=1
+audio.offload.min.duration.secs=60
+audio.offload.video=false
+ro.af.client_heap_size_kbyte=7168
