@@ -215,7 +215,7 @@ vendor/etc/qdcm_calib_data_mipi_mot_video_wistron_hd_570.xml
 # Fingerprint - from river - QPUS30.52-33-11
 vendor/bin/hw/android.hardware.biometrics.fingerprint@2.1-service-ets|e10f6abd53ef031252bb8f9bedae33ffd8eaee18
 vendor/etc/init/android.hardware.biometrics.fingerprint@2.1-service-ets.rc|dbc7ba996d78e8470add38aca9b2966f703beb15
-vendor/etc/init/init.ets.rc|6c80fe2a7881709daf7089025cd54ae4399fc3d
+vendor/etc/init/init.ets.rc|f6c80fe2a7881709daf7089025cd54ae4399fc3d|5eab1f63abc30f7fc870a0287f0924c8f144de5a
 vendor/lib64/libets_fp_et5.so|ecc1c5cd3385aea2d215d622a42bd4fe389c85d9
 vendor/lib64/libets_teeclient.so|e1db35c911fc8966f0333f36769018aefa670532
 vendor/lib64/vendor.egistec.hardware.fingerprint@2.0.so|d213420c7fefd252b88ef586186d843a47107d33

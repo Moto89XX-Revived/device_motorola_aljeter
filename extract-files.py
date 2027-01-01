@@ -49,6 +49,9 @@ def set_soname(_ctx, _file, file_path, name, **_kwargs):
 
 
 blob_fixups: blob_fixups_user_type = {
+    'vendor/etc/init/init.ets.rc': blob_fixup()
+        .regex_replace(r'/sys/devices/soc/0\.et320', '/sys/devices/platform/soc/soc:et320'),
+
     'vendor/lib64/hw/gatekeeper.msm8937.so': blob_fixup()
         .call(set_soname, 'gatekeeper.msm8937.so', need_tmp_dir=False),
 
