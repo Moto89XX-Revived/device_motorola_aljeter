@@ -13,6 +13,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/audio/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
 
 # Inherit from msm8953-common
+MOTOROLA_SOC := msm8937
 $(call inherit-product, device/motorola/msm8953-common/common.mk)
 
 # A/B
