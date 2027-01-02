@@ -9,6 +9,9 @@ DEVICE_PATH := device/motorola/aljeter
 # Inherit from msm8953-common
 include device/motorola/msm8953-common/BoardConfigCommon.mk
 
+# Board name as on stock, the common default is msm8953
+TARGET_BOOTLOADER_BOARD_NAME := msm8937
+
 # Assertions
 TARGET_OTA_ASSERT_DEVICE := aljeter
 
