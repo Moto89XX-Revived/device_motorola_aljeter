@@ -7,6 +7,11 @@
 # NFC: aljeter has none
 MOTOROLA_NFC_SKU := true
 
+# Stock volume curves, listed before the inherit to win over the common ones
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/audio/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
+    $(LOCAL_PATH)/configs/audio/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
+
 # Inherit from msm8953-common
 $(call inherit-product, device/motorola/msm8953-common/common.mk)
 
